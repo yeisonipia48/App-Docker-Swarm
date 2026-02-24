@@ -1,0 +1,8 @@
+sqlalchemy
+pydantic
+typing
+mysql-connector
+pymysql
+dotenv
+fastapi
+uvicorn

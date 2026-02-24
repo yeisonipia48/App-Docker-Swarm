@@ -1,0 +1,72 @@
+services:
+  app:
+    image: saferesidence:v1
+    volumes:
+      - saferesidence_swarm:/var/www/html
+    networks:
+      - safe_net
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    deploy:
+      replicas: 1
+    ports:
+      - 8082:80
+
+  data:
+    image: mysql
+    volumes:
+      - basededatos:/var/lib/mysql
+    networks:
+      - safe_net
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    deploy:
+      replicas: 1
+
+  images:
+    image: nginx:alpine
+    volumes:
+      - nginx:/usr/share/nginx/html
+    networks:
+      - safe_net
+    deploy:
+      replicas: 1
+    ports:
+      - 8083:80
+
+  api-python:
+    image: api-python:v1
+    networks:
+      - safe_net
+    ports:
+      - 8000:8000
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    volumes:
+      - api-files:/app
+    deploy:
+      replicas: 1
+    
+
+networks:
+  safe_net:
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+volumes:
+  saferesidence_swarm:
+    external: true
+  basededatos:
+    external: true
+  nginx:
+    external: true
+  api-files:
+    external: true
