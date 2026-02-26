@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s # Frecuencia con la que se piden datos
+
+scrape_configs:
+  - job_name: 'docker-swarm'
+    static_configs:
+      - targets: ['cadvisor:8080'] # El nombre del servicio en tu red safe_net
