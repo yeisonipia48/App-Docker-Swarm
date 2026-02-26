@@ -16,9 +16,22 @@ services:
       - 8082:80
 
   data:
-    image: mysql
+    image: mysql:9.6
     volumes:
       - basededatos:/var/lib/mysql
+    networks:
+      - safe_net
+    environment:
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    deploy:
+      replicas: 1
+  
+  zabbix-db:
+    image: mysql:8.4
+    volumes:
+      - basededatos-zabixx:/var/lib/mysql
     networks:
       - safe_net
     environment:
@@ -54,13 +67,63 @@ services:
       - api-files:/app
     deploy:
       replicas: 1
+
+  zabbix-agent:
+    image: zabbix/zabbix-agent2:alpine-latest
+    networks:
+      - safe_net
+    #profiles:
+    #  - full
+    #  - all
+    environment:
+      ZBX_HOSTNAME: ${ZBX_HOSTNAME}
+      ZBX_SERVER_HOST: ${ZBX_SERVER_HOST}
+      ZBX_SERVER_ALLOW: "0.0.0.0/0"
+      ZBX_SERVER_ACTIVE: ${ZBX_SERVER_HOST}
+      #ZBX_SERVER_PORT: 10051
+    ports:
+      - 10050:10050
+    deploy:
+      replicas: 1
+
+  
+  zabbix-web:
+    image: zabbix/zabbix-web-apache-mysql:alpine-latest
+    ports:
+      - "8089:8080" # Usaremos el puerto 8089 para no chocar con tu Nginx/Apache
+    environment:
+      - ZBX_SERVER_HOST=${ZBX_SERVER_HOST}
+      - DB_SERVER_HOST=${DB_SERVER_HOST}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=zabbix_db
+    networks:
+      - safe_net
+    deploy:
+      replicas: 1
+
+
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:alpine-latest
+    networks:
+      - safe_net
+    environment:
+      DB_SERVER_HOST: ${DB_SERVER_HOST}
+      MYSQL_DATABASE: zabbix_db
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    deploy:
+      replicas: 1
+
     
 
 networks:
   safe_net:
+    driver: overlay
     ipam:
       config:
-        - subnet: 192.168.100.0/24
+        - subnet: 172.20.30.0/24
 volumes:
   saferesidence_swarm:
     external: true
@@ -69,4 +132,6 @@ volumes:
   nginx:
     external: true
   api-files:
+    external: true
+  basededatos-zabixx:
     external: true
