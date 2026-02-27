@@ -12,6 +12,15 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
     deploy:
       replicas: 1
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.3'
+          memory: 200M
+
+
     ports:
       - 8082:80
 
@@ -27,19 +36,16 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     deploy:
       replicas: 1
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1.5G
+        reservations:
+          cpus: '0.5'
+          memory: 600M
+    expose:
+      - 3306
   
-  zabbix-db:
-    image: mysql:8.4
-    volumes:
-      - basededatos-zabixx:/var/lib/mysql
-    networks:
-      - safe_net
-    environment:
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    deploy:
-      replicas: 1
 
   images:
     image: nginx:alpine
@@ -49,6 +55,13 @@ services:
       - safe_net
     deploy:
       replicas: 1
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.2'
+          memory: 200M
     ports:
       - 8083:80
 
@@ -67,57 +80,69 @@ services:
       - api-files:/app
     deploy:
       replicas: 1
-
-  zabbix-agent:
-    image: zabbix/zabbix-agent2:alpine-latest
-    networks:
-      - safe_net
-    #profiles:
-    #  - full
-    #  - all
-    environment:
-      ZBX_HOSTNAME: ${ZBX_HOSTNAME}
-      ZBX_SERVER_HOST: ${ZBX_SERVER_HOST}
-      ZBX_SERVER_ALLOW: "0.0.0.0/0"
-      ZBX_SERVER_ACTIVE: ${ZBX_SERVER_HOST}
-      #ZBX_SERVER_PORT: 10051
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.6'
+          memory: 200M
+          
+  grafana:
+    image: grafana/grafana:latest
     ports:
-      - 10050:10050
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+    networks:
+      - safe_net
+    volumes:
+      - grafana_data:/var/lib/grafana
     deploy:
       replicas: 1
-
-  
-  zabbix-web:
-    image: zabbix/zabbix-web-apache-mysql:alpine-latest
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 1
+        delay: 10s
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.3'
+          memory: 200M
+  prometheus:
+    image: prom/prometheus:latest
+    networks:
+      - safe_net
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 512M
     ports:
-      - "8089:8080" # Usaremos el puerto 8089 para no chocar con tu Nginx/Apache
-    environment:
-      - ZBX_SERVER_HOST=${ZBX_SERVER_HOST}
-      - DB_SERVER_HOST=${DB_SERVER_HOST}
-      - MYSQL_USER=${MYSQL_USER}
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
-      - MYSQL_DATABASE=zabbix_db
+      - 9090:9090
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
     networks:
       - safe_net
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
     deploy:
-      replicas: 1
-
-
-  zabbix-server:
-    image: zabbix/zabbix-server-mysql:alpine-latest
-    networks:
-      - safe_net
-    environment:
-      DB_SERVER_HOST: ${DB_SERVER_HOST}
-      MYSQL_DATABASE: zabbix_db
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    deploy:
-      replicas: 1
-
-    
-
+      mode: global # Esto hace que se ejecute en TODOS los nodos del clúster
+      resources:
+        limits:
+          memory: 300M
+    ports:
+      - 8080:8080
+      
 networks:
   safe_net:
     driver: overlay
@@ -133,5 +158,69 @@ volumes:
     external: true
   api-files:
     external: true
-  basededatos-zabixx:
+  grafana_data:
     external: true
+  #basededatos-zabixx:
+    #external: true
+
+  #zabbix-agent:
+    #image: zabbix/zabbix-agent2:alpine-latest
+    #networks:
+      #- safe_net
+    #profiles:
+    #  - full
+    #  - all
+    #environment:
+      #ZBX_HOSTNAME: ${ZBX_HOSTNAME}
+      #ZBX_SERVER_HOST: ${ZBX_SERVER_HOST}
+      #ZBX_SERVER_ALLOW: "0.0.0.0/0"
+      #ZBX_SERVER_ACTIVE: ${ZBX_SERVER_HOST}
+      #ZBX_SERVER_PORT: 10051
+    #ports:
+      #- 10050:10050
+    #deploy:
+      #replicas: 1
+
+  
+  #zabbix-web:
+    #image: zabbix/zabbix-web-apache-mysql:alpine-latest
+    #ports:
+      #- "8089:8080" # Usaremos el puerto 8089 para no chocar con tu Nginx/Apache
+    #environment:
+      #- ZBX_SERVER_HOST=${ZBX_SERVER_HOST}
+      #- DB_SERVER_HOST=${DB_SERVER_HOST}
+      #- MYSQL_USER=${MYSQL_USER}
+      #- MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      #- MYSQL_DATABASE=zabbix_db
+    #networks:
+      #- safe_net
+    #deploy:
+      #replicas: 1
+
+
+  #zabbix-server:
+    #image: zabbix/zabbix-server-mysql:alpine-latest
+    #networks:
+      #- safe_net
+    #environment:
+      #DB_SERVER_HOST: ${DB_SERVER_HOST}
+      #MYSQL_DATABASE: zabbix_db
+      #MYSQL_USER: ${MYSQL_USER}
+      #MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      #MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    #deploy:
+      #replicas: 1
+
+
+  #zabbix-db:
+    #image: mysql:8.4
+    #volumes:
+      #- basededatos-zabixx:/var/lib/mysql
+    #networks:
+      #- safe_net
+    #environment:
+      #MYSQL_USER: ${MYSQL_USER}
+      #MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      #MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    #deploy:
+      #replicas: 1
