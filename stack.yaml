@@ -14,13 +14,11 @@ services:
       replicas: 1
       resources:
         limits:
-          cpus: '1'
-          memory: 1G
-        reservations:
           cpus: '0.3'
-          memory: 200M
-
-
+          memory: 500M
+        #reservations:
+          #cpus: '0.3'
+          #memory: 200M
     ports:
       - 8082:80
 
@@ -38,11 +36,11 @@ services:
       replicas: 1
       resources:
         limits:
-          cpus: '1'
-          memory: 1.5G
-        reservations:
           cpus: '0.5'
-          memory: 600M
+          memory: 800M
+        #reservations:
+          #cpus: '0.5'
+          #memory: 600M
     expose:
       - 3306
   
@@ -57,11 +55,11 @@ services:
       replicas: 1
       resources:
         limits:
-          cpus: '1'
-          memory: 1G
-        reservations:
-          cpus: '0.2'
-          memory: 200M
+          cpus: '0.5'
+          memory: 500M
+        #reservations:
+          #cpus: '0.2'
+          #memory: 200M
     ports:
       - 8083:80
 
@@ -82,11 +80,11 @@ services:
       replicas: 1
       resources:
         limits:
-          cpus: '1'
-          memory: 1G
-        reservations:
-          cpus: '0.6'
-          memory: 200M
+          cpus: '0.5'
+          memory: 800M
+        #reservations:
+          #cpus: '0.6'
+          #memory: 200M
           
   grafana:
     image: grafana/grafana:latest
@@ -107,11 +105,11 @@ services:
         delay: 10s
       resources:
         limits:
-          cpus: '1'
+          cpus: '0.5'
           memory: 512M
-        reservations:
-          cpus: '0.3'
-          memory: 200M
+        #reservations:
+          #cpus: '0.3'
+          #memory: 200M
   prometheus:
     image: prom/prometheus:latest
     networks:
