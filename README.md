@@ -1,2 +1,2 @@
 # App-Docker-Swarm
-aplicacion lanzada como microservicios cada servicio es idenpendiente y complementa al otro, tambien esta el servicio de api, que es la que comunica la app con la base de datos. esta lanzada mediante un script de python.
+"Diseñé e implementé una infraestructura de alta disponibilidad utilizando un clúster distribuido con consenso Raft (3 Managers), garantizando la consistencia del estado. Implementé una capa de persistencia elástica mediante AWS EFS para desacoplar el almacenamiento del cómputo, y optimicé la distribución de tráfico mediante un Application Load Balancer integrado con el Routing Mesh de la red overlay, asegurando despliegues Zero-Downtime."
