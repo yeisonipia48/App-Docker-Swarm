@@ -12,7 +12,11 @@
 
 echo "Lanzando servicios Docker Swarm..."
 
-
+docker build -t saferesidence:v1 .
+#set -a
+#source apiSafe/.env 
+#docker build -t api-python:v1 -f apiSafe/Dockerfile .
+#set a+
 
 #'set -a hace que todas las variables definidas a continuación se exporten automáticamente
 

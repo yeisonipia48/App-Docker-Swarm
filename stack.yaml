@@ -12,6 +12,13 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
     deploy:
       replicas: 1
+      update_config:
+  	parallelism: 1  # Actualiza un contenedor a la vez
+  	delay: 10s      # Espera que el nuevo esté sano antes de matar el viejo
+  	order: start-first # Levanta el nuevo, espera el Health Check del ALB, y luego mata el viejo
+	failure_action: rollback #si sale mal la actualizacion, regresa a la version anterior
+      restart_policy:
+	condition: on-failure
       resources:
         limits:
           cpus: '0.3'
@@ -45,23 +52,23 @@ services:
       - 3306
   
 
-  images:
-    image: nginx:alpine
-    volumes:
-      - nginx:/usr/share/nginx/html
-    networks:
-      - safe_net
-    deploy:
-      replicas: 1
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 500M
+  # images:
+    #image: nginx:alpine
+    #volumes:
+      #- nginx:/usr/share/nginx/html
+    #networks:
+      #- safe_net
+    #deploy:
+      #replicas: 1
+      #resources:
+        #limits:
+          #cpus: '0.5'
+          #memory: 500M
         #reservations:
           #cpus: '0.2'
           #memory: 200M
-    ports:
-      - 8083:80
+    #ports:
+      #- 8083:80
 
   api-python:
     image: api-python:v1
@@ -149,15 +156,29 @@ networks:
         - subnet: 172.20.30.0/24
 volumes:
   saferesidence_swarm:
-    external: true
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=fs-006f2954bf67b7f01.efs.us-east-1.amazonaws.com,nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport
+      device: ":/saferesidence_swarm"
   basededatos:
-    external: true
-  nginx:
-    external: true
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=fs-006f2954bf67b7f01.efs.us-east-1.amazonaws.com,nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport
+      device: ":/basededatos"
   api-files:
-    external: true
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=fs-006f2954bf67b7f01.efs.us-east-1.amazonaws.com,nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport
+      device: ":/api-files"
   grafana_data:
-    external: true
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=fs-006f2954bf67b7f01.efs.us-east-1.amazonaws.com,nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport
+      device: ":/grafana_data"
   #basededatos-zabixx:
     #external: true
 
