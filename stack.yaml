@@ -11,14 +11,14 @@ services:
       MYSQL_HOST: ${MYSQL_HOST}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
     deploy:
-      replicas: 1
+      replicas: 3
       update_config:
-  	parallelism: 1  # Actualiza un contenedor a la vez
-  	delay: 10s      # Espera que el nuevo esté sano antes de matar el viejo
-  	order: start-first # Levanta el nuevo, espera el Health Check del ALB, y luego mata el viejo
-	failure_action: rollback #si sale mal la actualizacion, regresa a la version anterior
+        parallelism: 1 #Actualiza un contenedor a la vez
+        delay: 10s      # Espera que el nuevo esté sano antes de matar el viejo
+        order: start-first # Levanta el nuevo, espera el Health Check del ALB, y luego mata el viejo
+        failure_action: rollback #si sale mal la actualizacion, regresa a la version anterior
       restart_policy:
-	condition: on-failure
+        condition: on-failure
       resources:
         limits:
           cpus: '0.3'
@@ -84,7 +84,7 @@ services:
     volumes:
       - api-files:/app
     deploy:
-      replicas: 1
+      replicas: 3
       resources:
         limits:
           cpus: '0.5'
