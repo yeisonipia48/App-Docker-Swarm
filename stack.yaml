@@ -81,8 +81,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_HOST: ${MYSQL_HOST}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
-    volumes:
-      - api-files:/app
+    #volumes:
+      #- api-files:/app
     deploy:
       replicas: 3
       resources:
