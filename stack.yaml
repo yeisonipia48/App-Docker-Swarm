@@ -29,27 +29,27 @@ services:
     ports:
       - 8082:80
 
-  data:
-    image: mysql:9.6
-    volumes:
-      - basededatos:/var/lib/mysql
-    networks:
-      - safe_net
-    environment:
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    deploy:
-      replicas: 1
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 800M
+  #data:
+    #image: mysql:9.6
+    #volumes:
+     #- basededatos:/var/lib/mysql
+    #networks:
+      #- safe_net
+    #environment:
+      #MYSQL_USER: ${MYSQL_USER}
+      #MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+     # MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    #deploy:
+      #replicas: 1
+      #resources:
+        #limits:
+          #cpus: '0.5'
+          #memory: 800M
         #reservations:
           #cpus: '0.5'
           #memory: 600M
-    expose:
-      - 3306
+    #expose:
+      #- 3306
   
 
   # images:
