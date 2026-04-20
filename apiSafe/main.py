@@ -10,7 +10,16 @@ load_dotenv()
 
 
 app = FastAPI()
-conexion = Conexion(os.getenv('MYSQL_HOST'), os.getenv('MYSQL_USER'), os.getenv('MYSQL_PASSWORD'), os.getenv('MYSQL_DATABASE'))
+#conexion = Conexion(os.getenv('MYSQL_HOST'), os.getenv('MYSQL_USER'), os.getenv('MYSQL_PASSWORD'), os.getenv('MYSQL_DATABASE'))
+with open('/run/secrets/db_password', 'r') as f:
+    db_password = f.read().strip()
+with open('/run/secrets/db_user', 'r') as f:
+    db_user = f.read().strip()
+with open('/run/secrets/db_host', 'r') as f:
+    db_host = f.read().strip()
+with open('/run/secrets/db', 'r') as f:
+    db = f.read().strip()
+conexion = Conexion(db_host, db_user, db_password, db)
 
 class Usuarios(BaseModel):
     id_usuario: int
