@@ -5,6 +5,11 @@ services:
       - saferesidence_swarm:/var/www/html
     networks:
       - safe_net
+    secrets:
+      - db_host
+      - db_user
+      - db
+      - db_password
     environment:
       MYSQL_USER: '/run/secrets/db_user'
       MYSQL_PASSWORD: '/run/secrets/db_password'
@@ -76,6 +81,11 @@ services:
       - safe_net
     ports:
       - 8000:8000
+    secrets:
+      - db_host
+      - db_user
+      - db
+      - db_password
     environment:
       MYSQL_USER: '/run/secrets/db_user'
       MYSQL_PASSWORD: '/run/secrets/db_password'
@@ -190,7 +200,7 @@ secrets:
   db_root_password:
     external: true
   db_host:
-    external:true
+    external: true
   #basededatos-zabixx:
     #external: true
 
