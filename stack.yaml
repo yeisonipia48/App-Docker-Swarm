@@ -6,10 +6,10 @@ services:
     networks:
       - safe_net
     environment:
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_HOST: ${MYSQL_HOST}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: '/run/secrets/db_user'
+      MYSQL_PASSWORD: '/run/secrets/db_password'
+      MYSQL_HOST: '/run/secrets/db_host'
+      MYSQL_DATABASE: '/run/secrets/db'
     deploy:
       replicas: 3
       update_config:
@@ -77,10 +77,10 @@ services:
     ports:
       - 8000:8000
     environment:
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_HOST: ${MYSQL_HOST}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: '/run/secrets/db_user'
+      MYSQL_PASSWORD: '/run/secrets/db_password'
+      MYSQL_HOST: '/run/secrets/db_host'
+      MYSQL_DATABASE: '/run/secrets/db'
     #volumes:
       #- api-files:/app
     deploy:
@@ -179,6 +179,18 @@ volumes:
       type: nfs
       o: addr=fs-006f2954bf67b7f01.efs.us-east-1.amazonaws.com,nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport
       device: ":/grafana_data"
+
+secrets:
+  db_password:
+    external: true
+  db:
+    external: true
+  db_user:
+    external: true
+  db_root_password:
+    external: true
+  db_host:
+    external:true
   #basededatos-zabixx:
     #external: true
 
