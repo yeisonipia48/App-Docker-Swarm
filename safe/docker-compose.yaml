@@ -1,0 +1,36 @@
+version: '3.8'
+services:
+  # 1. SERVICIO DE APLICACIÓN (PHP/Apache)
+  app:
+    container_name: saferesidence
+    # ANTES: image: php:8.2.29-apache
+    # AHORA: Constrúyela usando el Dockerfile en la carpeta actual
+    build: .
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - .:/var/www/html
+    environment:
+      WAIT_HOSTS: db:3306
+    depends_on:
+      - db
+  # 2. SERVICIO DE BASE DE DATOS (MySQL)
+  db:
+    container_name: mysql_db
+    image: mysql:8.0
+    restart: always
+    volumes:
+      # Almacena los datos de la DB de forma persistente fuera del contenedor
+      - dbdata:/var/lib/mysql
+    environment:
+      # Credenciales que coinciden con tu conecta.php
+      MYSQL_ROOT_PASSWORD: "1123"
+      MYSQL_DATABASE: "SafeResidence"
+    ports:
+      # Opcional: expone el puerto para que puedas conectarte desde tu máquina host (ej. con DBeaver)
+      - "3306:3306"
+
+# 3. VOLUMENES PARA PERSISTENCIA DE DATOS
+volumes:
+  dbdata:
