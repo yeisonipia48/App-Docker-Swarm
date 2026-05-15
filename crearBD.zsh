@@ -86,30 +86,31 @@ sleep 15s
 # Captura dinámica del ID del contenedor en ejecución para el servicio SafeResidence
 
 
-echo "\n==================================================="
-echo "copiando archivos a volumen saferesidence_swarm.."
-echo "===================================================\n"
+#echo "\n==================================================="
+#echo "copiando archivos a volumen saferesidence_swarm.."
+#echo "===================================================\n"
 
 # Transferencia de archivos estáticos/configuración al contenedor en caliente
 
-intentosA=0
-vacio=true
-while [[ "$vacio" == "true" ]]; do
-    ((intentosA++))
-    if [[ $intentosA -gt 5 ]]; then
-	echo "Demaciados intentos saliendo del ciclo..."
-	vacio=false
-	break
-    fi
-    contenedorSafe=$(docker ps | grep -m 1 saferesidence | awk '{print $1}')
-    if [[ -z $contenedorSafe ]]; then
-	echo "Esperando para copiar..."
-	sleep 3
-    else
-	docker cp safe/. $contenedorSafe:/var/www/html
-	vacio=false
-    fi
-done
+#intentosA=0
+#vacio=true
+#while [[ "$vacio" == "true" ]]; do
+    ##((intentosA++))
+    ##if [[ $intentosA -gt 5 ]]; then
+	##echo "Demaciados intentos saliendo del ciclo..."
+	##vacio=false
+	##break
+    ##fi
+    ##contenedorSafe=$(docker ps | grep -m 1 saferesidence | awk '{print $1}')
+    ##if [[ -z $contenedorSafe ]]; then
+	##echo "Esperando para copiar..."
+	##sleep 3
+    ##else
+	##docker cp safe/. $contenedorSafe:/var/www/html
+	##vacio=false
+    ##fi
+#done
+
 echo "\n====================="
 echo "un momento..."
 echo "======================\n"
