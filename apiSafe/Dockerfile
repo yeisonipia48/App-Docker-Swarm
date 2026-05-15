@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y nano iputils-ping
 # Instalamos las dependencias de Python en la imagen
 # (Esto evita tener que instalarlas cada vez que arrancas el contenedor)
 COPY requirements.txt .
+RUN pip install --upgrade pip
 RUN pip install -r requirements.txt
 
 COPY . .

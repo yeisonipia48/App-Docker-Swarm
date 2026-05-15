@@ -26,6 +26,7 @@ class Usuarios(BaseModel):
     nombres: str
     apellidos: str
     cedula: str
+    telefono: str
     email: str
     usuario: str
     rol: str
@@ -40,6 +41,7 @@ async def users():
         u.nombres,
         u.apellidos,
         u.cedula,
+	u.telefono,
         u.email,
         u.usuario,
         r.rol
