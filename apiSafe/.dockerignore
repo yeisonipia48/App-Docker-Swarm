@@ -1,0 +1,7 @@
+.api
+Dockerfile
+__pycache__
+.env
+.dockerignore
+.mypy_cache
+

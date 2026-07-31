@@ -1,61 +1,74 @@
 <?php
-error_reporting(E_ERROR);
-session_start(); // Iniciar sesión
+session_start();
 
-
-
-// Verificar si la sesión está iniciada
-if (!isset($_SESSION['usuario'])) {
-    // Redirigir al login si no hay sesión activa
+if (!isset($_SESSION['usuario']) || $_SESSION['id_rol'] != 2) {
     header("Location: index.php");
     exit();
 }
+
+include("helper.php");
 
 header("Cache-Control: no-cache, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
 ?>
-
-
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Safe Residence</title>
+    <title>Panel Vigilante - Safe Residence</title>
     <link rel="stylesheet" href="css/estilos.css">
-    <link rel="icon" href="http://10.0.2.7:8083/logo.ico">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="icon" href="imagenes/logo.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
-
 <body>
 
+    <?php renderSidebar($_SESSION['id_rol'], 'dashboard'); ?>
 
     <main>
-        <div class="contenedor_logo">
-            <header>
-                <img src="http://10.0.2.7:8083/logo.png" alt="logo">
-                <h1>Bienvenido a nuestro sistema</h1>
-            </header>
-        </div>
-        <!--botones de consultar ingresos, usuarios y crear perfil -->
-        <div class="contenedor_pantalla_admin">
-            <div class="botones_inicio">
-                <a href="consultar_ingresos_salidas.php" class="boton_admon">Consulta Ingresos y Salidas del Edificio</a>
-                <a href="consulta_usuarios.php" class="boton_admon">Consulta de Usuarios de Safe Residence</a>
-                <a href="registrar_salidas_ingresos.php" class="boton_admon">Registrar salidas e ingresos</a>
+        <div class="dashboard-header fade-in">
+            <h1>
+                <i class="fa-solid fa-user-shield"></i>
+                Panel de Vigilancia
+            </h1>
+            <div class="user-badge">
+                <div class="user-badge-avatar">
+                    <?= strtoupper(substr($_SESSION['nombres'], 0, 1) . substr($_SESSION['apellidos'], 0, 1)) ?>
+                </div>
+                <div class="user-badge-info">
+                    <div class="user-badge-name"><?= htmlspecialchars($_SESSION['nombres'] . ' ' . $_SESSION['apellidos']) ?></div>
+                    <div class="user-badge-role">Vigilante</div>
+                </div>
             </div>
-           
-
-
         </div>
-        
-        <div class="boton_cerrar_sesion">
-            <a href="cerrar_session.php" >Cerrar Sesión</a>
+
+        <div class="actions-grid">
+            <a href="registrar_salidas_ingresos.php" class="action-card fade-in">
+                <div class="action-card-icon accent">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </div>
+                <h3>Registrar Acceso</h3>
+                <p>Registra el ingreso o salida de un residente o visitante.</p>
+            </a>
+
+            <a href="consultar_ingresos_salidas.php" class="action-card fade-in">
+                <div class="action-card-icon primary">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </div>
+                <h3>Historial de Accesos</h3>
+                <p>Consulta los registros de ingresos y salidas del día.</p>
+            </a>
+
+            <a href="consulta_usuarios.php" class="action-card fade-in">
+                <div class="action-card-icon secondary">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <h3>Consultar Usuarios</h3>
+                <p>Visualiza la información de los residentes registrados.</p>
+            </a>
         </div>
     </main>
 
 </body>
-
-
+</html>

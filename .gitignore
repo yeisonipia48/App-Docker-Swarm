@@ -1,1 +1,8 @@
 .env
+.mypy_cache
+.app
+.agents
+skills-lock.json
+apiSafe/.api
+apiSafe/.mypy_cache
+apiSafe/.env

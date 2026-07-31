@@ -1,54 +1,51 @@
-from dbconexion import  Conexion
-from pydantic import BaseModel
-from typing import List
-from fastapi import FastAPI
-from dotenv import load_dotenv
-import os
-from sqlalchemy import text
-
-load_dotenv()
+from schemas import Usuarios, CreateIngreso, Ingresos, UpdateUser, Roles, CreateUsuario
+from repository import Repository, get_con
+from fastapi import FastAPI, Depends, status, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from typing import List, AsyncGenerator, Any
+from contextlib import asynccontextmanager
+from alembicApi import models
 
 
-app = FastAPI()
-#conexion = Conexion(os.getenv('MYSQL_HOST'), os.getenv('MYSQL_USER'), os.getenv('MYSQL_PASSWORD'), os.getenv('MYSQL_DATABASE'))
-with open('/run/secrets/db_password', 'r') as f:
-    db_password = f.read().strip()
-with open('/run/secrets/db_user', 'r') as f:
-    db_user = f.read().strip()
-with open('/run/secrets/db_host', 'r') as f:
-    db_host = f.read().strip()
-with open('/run/secrets/db', 'r') as f:
-    db = f.read().strip()
-conexion = Conexion(db_host, db_user, db_password, db)
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    yield
+    await get_con().engine.dispose()
 
-class Usuarios(BaseModel):
-    id_usuario: int
-    nombres: str
-    apellidos: str
-    cedula: str
-    telefono: str
-    email: str
-    usuario: str
-    rol: str
+app = FastAPI(lifespan=lifespan)
 
-@app.get('/users', response_model=List[Usuarios])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-async def users():
-    with conexion.conexion() as conn:
-        query = text("""
-        SELECT
-        u.id_usuario,
-        u.nombres,
-        u.apellidos,
-        u.cedula,
-	u.telefono,
-        u.email,
-        u.usuario,
-        r.rol
-        FROM Usuarios u
-        INNER JOIN roles r
-        ON u.id_rol = r.id_rol
-        """)
-        result = conn.execute(query).all()
-        return [r._mapping for r in result]
-        
+@app.get("/users", response_model=List[Usuarios])
+async def users(repo: Repository = Depends()) -> List[dict[str, Any]]:
+    return await repo.get_all()
+
+@app.get('/ingresos', response_model=List[Ingresos])
+async def get_ingresos(repo: Repository = Depends()) -> List[dict[str, Any]]:
+    return await repo.get_ingresos()
+
+@app.get('/roles', response_model=List[Roles])
+async def roles(repo: Repository = Depends()) -> List[models.Roles]:
+    return await repo.get_roles()
+
+@app.post('/ingresos', status_code=status.HTTP_201_CREATED, response_model=CreateIngreso)
+async def ingresos(data : CreateIngreso,repo:Repository = Depends()) -> models.Ingresos:
+    return await repo.insert_ingreso(data)
+
+@app.post('/users', status_code=status.HTTP_201_CREATED, response_model=CreateUsuario)
+async def create_user(data: CreateUsuario, repo: Repository = Depends()) -> models.Usuarios:
+    return await repo.create_user(data)
+
+@app.patch('/users/{id}', response_model=UpdateUser)
+async def update_user(id: int, data: UpdateUser, repo: Repository = Depends()) -> models.Usuarios | None:
+    result = await repo.update_user(id, data)
+    if not result:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    return result
+    

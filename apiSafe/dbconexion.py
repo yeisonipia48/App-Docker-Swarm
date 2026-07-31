@@ -1,18 +1,30 @@
-from sqlalchemy import create_engine
-from contextlib import contextmanager
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
 
 class Conexion:
-    def __init__(self, host:str, user:str, password:str, database:str):
-        self.__host = host
-        self.__user = user
-        self.__password = password
-        self.__database = database
-        self.engine = create_engine(
-            f'mysql+pymysql://{self.__user}:{self.__password}@{self.__host}/{self.__database}'
+    def __init__(self, host:str, user:str, password:str, database:str) -> None:
+        self.host = host
+        self.user = user
+        self.password = password
+        self.database = database
+        self.engine = create_async_engine(
+            f'mysql+aiomysql://{user}:{password}@{host}/{database}'
         )
+        self.async_session_maker = async_sessionmaker(
+            bind=self.engine,
+            expire_on_commit=False
+        )
+
+    @asynccontextmanager
+    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
+        async with self.async_session_maker() as session:
+            try:
+                yield session
+            except Exception:
+                await session.rollback()
+                raise 
+
         
-    @contextmanager
-    def conexion(self):
-        with self.engine.begin() as con:
-            yield con
+    
                 
