@@ -10,12 +10,12 @@ echo "=======================\n"
 sleep 2s
 
 # Construcción de la imagen del frontend/aplicación principal
-docker build -t saferesidence:v1 .
+docker build --no-cache -t saferesidence:v1 .
 
 sleep 2s
 
 # Construcción de la imagen para el microservicio de la API Python
-docker build -t api-python:v1 ./apiSafe/.
+docker build --no-cache -t api-python:v1 ./apiSafe/.
 
 sleep 3s
 
@@ -23,7 +23,7 @@ sleep 3s
 # FASE 2: ORQUESTACIÓN DE CLÚSTER (DOCKER SWARM)
 # ==============================================================================
 # Extracción de la IP local desde la interfaz de red específica (enp44s0)
-ip=$(ip addr show enp44s0 | grep inet | awk '{print $2}' | cut -c 1-8)
+ip=$(ip addr show enp44s0 | grep inet | awk '{print $2}' | cut -d/ -f 1)
 
 echo "============================="
 echo "Inicializando docker Swarm"
@@ -51,11 +51,11 @@ source .env
 set +a
 
 # Inyección de variables de entorno hacia Docker Secrets para persistencia segura
-echo $db | docker secret create db -
-echo $db_user | docker secret create db_user -
-echo $db_password | docker secret create db_password -
-echo $db_password_root | docker secret create db_password_root -
-echo $db_host | docker secret create db_host -
+docker secret inspect db >/dev/null 2>&1 ||echo $db | docker secret create db -
+docker secret inspect db_user >/dev/null 2>&1 ||echo $db_user | docker secret create db_user -
+docker secret inspect db_password >/dev/null 2>&1 ||echo $db_password | docker secret create db_password -
+docker secret inspect db_password_root >/dev/null 2>&1 ||echo $db_password_root | docker secret create db_password_root -
+docker secret inspect db_host >/dev/null 2>&1 ||echo $db_host | docker secret create db_host -
 
 sleep 2s
 
@@ -130,7 +130,7 @@ while [[ "$noesta" == "true" ]]; do
             sleep 5
         else
             # Aplicación de privilegios administrativos al usuario de la aplicación
-            docker exec $contenedor mysql -u root -p$password_root -e "GRANT ALL PRIVILEGES ON SafeResidence.* TO 'Yeison48'@'%';"
+            docker exec $contenedor mysql -u root -p$password_root -e "GRANT ALL PRIVILEGES ON *.* TO 'Yeison48'@'%';"
             
             # Carga del esquema de base de datos e importación de tablas
             crearDB=$(cat ./safe/base_datos.sql)

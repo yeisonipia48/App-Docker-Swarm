@@ -19,6 +19,8 @@ create table if not exists Usuarios(
     email varchar(100) not null,
     id_rol int not null,
     primary key(id_usuario),
+    unique key(usuario),
+    unique key(cedula),
     foreign key(id_rol) references roles(id_rol)
 );
 
@@ -61,6 +63,6 @@ create table if not exists autorizaciones(
     foreign key(id_usuario) references Usuarios(id_usuario)
 );
 
-insert into roles(rol) values('Administrador'), ('Vigilante'), ('Residente'), ('Propietario');
+#insert into roles(rol) values('Administrador'), ('Vigilante'), ('Residente'), ('Propietario');
 
 

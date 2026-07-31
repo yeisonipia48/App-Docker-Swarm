@@ -1,19 +1,30 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-<title>Error</title>
-<style>
-html { color-scheme: light dark; }
-body { width: 35em; margin: 0 auto;
-font-family: Tahoma, Verdana, Arial, sans-serif; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error - Safe Residence</title>
+    <link rel="stylesheet" href="css/estilos.css">
+    <link rel="icon" href="imagenes/logo.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-<h1>An error occurred.</h1>
-<p>Sorry, the page you are looking for is currently unavailable.<br/>
-Please try again later.</p>
-<p>If you are the system administrator of this resource then you should check
-the error log for details.</p>
-<p><em>Faithfully yours, nginx.</em></p>
+    <div class="login-wrapper">
+        <div class="login-card fade-in" style="max-width: 480px;">
+            <img src="imagenes/logo.png" alt="Safe Residence" class="login-logo">
+            <h1 class="login-title" style="color: var(--color-danger);">
+                <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>
+                Error del Sistema
+            </h1>
+            <p class="login-subtitle">
+                Lo sentimos, ha ocurrido un error inesperado. 
+                Por favor, intenta nuevamente más tarde.
+            </p>
+            <a href="index.php" class="btn btn-primary" style="margin-top: var(--space-lg);">
+                <i class="fa-solid fa-house"></i>
+                Volver al Inicio
+            </a>
+        </div>
+    </div>
 </body>
 </html>

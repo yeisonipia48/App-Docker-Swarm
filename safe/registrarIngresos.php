@@ -1,41 +1,45 @@
 <?php
 
-error_reporting(E_ERROR);
+header('Content-Type: application/json');
 
-session_start(); // Iniciamos sesión para enviar datos a registrar_salidas_ingresos.php
+$API_URL = 'http://api-python:8000';
 
-// Incluimos el archivo que conecta a la base de datos
-include("conecta.php");
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['error' => 'Método no permitido']);
+    exit();
+}
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST'){
-    $fecha = $_POST['fecha'];
-    $h_ingreso = $_POST['h_ingreso'];
-    $h_salida = $_POST['h_salida'];
-    $id_usuario = intval($_POST['id_usuario']);
+$input = file_get_contents('php://input');
+$data = json_decode($input, true);
 
-    
+if (!$data) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Datos JSON inválidos']);
+    exit();
+}
 
-    $d_insertados_ingreso = 0; // 0: datos no insertados, 1: datos insertados
-
-    try {
-
-        $stmtingreso = $conn->prepare('INSERT INTO ingresos(fecha, h_ingreso, h_salida, id_usuario) VALUES (:fecha, :h_ingreso, :h_salida, :id_usuario)');
-        $stmtingreso->bindParam(':fecha', $fecha);
-        $stmtingreso->bindParam(':h_ingreso', $h_ingreso);
-        $stmtingreso->bindParam(':h_salida', $h_salida);
-        $stmtingreso->bindParam(':id_usuario', $id_usuario);
-
-        $stmtingreso->execute();
-
-        $d_insertados_ingreso = 1; // datos insertados
-        $_SESSION['d_insertados_ingreso'] = 1;
-        header('Location: registrar_salidas_ingresos.php');
-        
-        exit();
-    } catch (PDOException $e) {
-        echo 'Error al insertar datos: ' . $e->getMessage();
+$required = ['fecha', 'h_ingreso', 'h_salida', 'id_usuario'];
+foreach ($required as $field) {
+    if (!isset($data[$field])) {
+        http_response_code(400);
+        echo json_encode(['error' => "Campo requerido: $field"]);
         exit();
     }
 }
 
-    
+try {
+    $response = file_get_contents("$API_URL/ingresos", false, stream_context_create([
+        'http' => [
+            'method' => 'POST',
+            'header' => 'Content-Type: application/json',
+            'content' => json_encode($data)
+        ]
+    ]));
+
+    http_response_code(201);
+    echo $response;
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Error al conectar con la API: ' . $e->getMessage()]);
+}

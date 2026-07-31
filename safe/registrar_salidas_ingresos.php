@@ -1,103 +1,129 @@
 <?php
-session_start(); //iniciamos sesión para recibir los datos de las variables en crearUsuario.php
+session_start();
+
+if (!isset($_SESSION['usuario']) || !in_array($_SESSION['id_rol'], [1, 2])) {
+    header("Location: index.php");
+    exit();
+}
+
+include("conecta.php");
+include("helper.php");
+
 header("Cache-Control: no-cache, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
 ?>
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registrar Ingresos - Safe Residence</title>
+    <title>Registrar Acceso - Safe Residence</title>
     <link rel="stylesheet" href="css/estilos.css">
-    <link rel="icon" href="http://10.0.0.6/logo.ico">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script><!--Libreria javaScript para crear alertar-->
+    <link rel="icon" href="imagenes/logo.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
 </head>
-
 <body>
 
-    <!--codigo que recibe los datos y genera las alertas de errores y confimacion de creacion de usuario.-->
-    <?php
+    <?php renderSidebar($_SESSION['id_rol'], 'registrar'); ?>
 
-    
-
-    // Verificar si la sesión está iniciada
-    if (!isset($_SESSION['usuario'])) {
-        // Redirigir al login si no hay sesión activa
-        header("Location: index.php");
-        exit();
-    }
-
-    
-
-    
-
-    //verificamos si los datos fueron insertados para mostrar la alerta
-    if (isset($_SESSION["d_insertados_ingreso"]) && $_SESSION["d_insertados_ingreso"] == 1) {
-
-        //script para mostrar la alerta utlizando la libreria SweetAlert 
-        echo "<script>
-
-        swal('¡Registro creado Exitosamente!');
-        </script>";
-
-        unset($_SESSION["d_insertados_ingreso"]); //limpiamos la variable
-    };
-
-    ?>
-
-    
     <main>
-        <!--formulario  Registro-->
+        <?php
+        if (isset($_SESSION["d_insertados_ingreso"]) && $_SESSION["d_insertados_ingreso"] == 1) {
+            echo "<script>swal('¡Éxito!', 'Registro de acceso creado correctamente', 'success');</script>";
+            unset($_SESSION["d_insertados_ingreso"]);
+        }
+        ?>
 
-        <div class="contenedor_register">
-            <form action="registrarIngresos.php" class="formulario-register" method="POST">
-                <h2>REGISTRAR INGRESOS</h2>
-                <h3>Fecha</h3>
-                <input type="date"  required name="fecha">
-                <h3>Hora Ingreso</h3>
-                <input type="time" placeholder="" required name="h_ingreso">
-                <h3>Hora Salida</h3>
-                <input type="time" placeholder="" required name="h_salida">
-                
-                <h3>Usuario</h3>
+        <div class="register-container fade-in">
+            <div class="card card-accent">
+                <div class="card-body">
+                    <h2>
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        Registrar Acceso
+                    </h2>
+                    
+                    <form id="formIngreso">
+                        <div class="form-group">
+                            <label class="form-label" for="fecha">Fecha del Registro</label>
+                            <input type="date" id="fecha" required name="fecha">
+                        </div>
 
-                <select id="Usuario" name="id_usuario" required>
-                    <!--codigo php que trae los usuarios de la base de datos y muestra su valor en un select-->
-                    <?php
-                    include("conecta.php");
-                    $stmt = $conn->prepare("select id_usuario, concat(nombres, ' ',apellidos) as nombre from Usuarios");
-                    $stmt->execute();
-                    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                        echo "<option value='" . htmlspecialchars($row["id_usuario"]) . "'>" . htmlspecialchars($row["nombre"]) . "</option>";
-                    }
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                            <div class="form-group">
+                                <label class="form-label" for="h_ingreso">Hora de Ingreso</label>
+                                <input type="time" id="h_ingreso" required name="h_ingreso">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="h_salida">Hora de Salida</label>
+                                <input type="time" id="h_salida" required name="h_salida">
+                            </div>
+                        </div>
 
-                    ?>
-                </select><br><br>
+                        <div class="form-group">
+                            <label class="form-label" for="Usuario">Residente / Usuario</label>
+                            <select id="Usuario" name="id_usuario" required>
+                                <option value="">Seleccionar usuario...</option>
+                                <?php
+                                $url = 'http://api-python:8000/users';
+                                $json = @file_get_contents($url);
+                                if ($json !== false) {
+                                    $usuarios = json_decode($json, true);
+                                    if (is_array($usuarios)) {
+                                        foreach ($usuarios as $u) {
+                                            $id = htmlspecialchars($u["id_usuario"] ?? '');
+                                            $nombre = htmlspecialchars(($u["nombres"] ?? '') . ' ' . ($u["apellidos"] ?? ''));
+                                            echo "<option value='{$id}'>{$nombre}</option>";
+                                        }
+                                    }
+                                }
+                                ?>
+                            </select>
+                        </div>
 
-                <!--meu lateral-->
-                <div class="sidebar">
-                    <a href="panelVigilante.php">Regresar</a>
-                    <a href="panelVigilante.php">
-                        <i class="fa-solid fa-house"></i>
-                        Inicio
-                    </a>
+                        <button type="submit" class="btn btn-primary mt-lg">
+                            <i class="fa-solid fa-check"></i>
+                            Registrar Acceso
+                        </button>
+                    </form>
+
+                    <script>
+                        document.getElementById('formIngreso').addEventListener('submit', async (e) => {
+                            e.preventDefault();
+                            
+                            const formData = new FormData(e.target);
+                            const data = {
+                                fecha: formData.get('fecha'),
+                                h_ingreso: formData.get('h_ingreso'),
+                                h_salida: formData.get('h_salida'),
+                                id_usuario: parseInt(formData.get('id_usuario'))
+                            };
+
+                            try {
+                                const response = await fetch('registrarIngresos.php', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(data)
+                                });
+
+                                if (response.ok) {
+                                    swal('¡Éxito!', 'Registro de acceso creado correctamente', 'success');
+                                    e.target.reset();
+                                } else {
+                                    const error = await response.json();
+                                    swal('Error', error.detail || 'Error al registrar', 'error');
+                                }
+                            } catch (error) {
+                                swal('Error', 'No se pudo conectar con el servidor', 'error');
+                            }
+                        });
+                    </script>
                 </div>
-                <!--boton y crear-->
-                <div class="botones">
-                    <button type="submit" class="boton-pequeño">Ingresar</button>
-
-                </div>
-            </form>
-        </div>
-        <div class="contenedor_cerrar_sesion_consulta">
-            <a href="cerrar_session.php" class="boton_cerrar_sesion">Cerrar Sesión</a>
+            </div>
         </div>
     </main>
 
 </body>
-
 </html>
