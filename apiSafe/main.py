@@ -1,21 +1,51 @@
+import logging
+
 from schemas import Usuarios, CreateIngreso, Ingresos, UpdateUser, Roles, CreateUsuario
 from repository import Repository, get_con
-from fastapi import FastAPI, Depends, status, HTTPException
+from fastapi import FastAPI, Depends, status, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, AsyncGenerator, Any
 from contextlib import asynccontextmanager
 from alembicApi import models
-
+from sqlalchemy import text
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    try:
+        async with get_con().get_session() as conn:
+            await conn.execute(text("SELECT 1")) #CONSULTA PARA VERIFICAR CONEXION
+        print(" Conexión establecida exitosamente.")
+    except Exception as e:
+        print(f" Error crítico conectando : {e}")
+        raise e
+    
     yield
     await get_con().engine.dispose()
 
+# Inicializamos el limitador de peticiones por IP RATE LIMITER
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(lifespan=lifespan)
+
+# Registrar el limitador dentro del estado de FastAPI
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Configurar logs para depuración
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("app")
+
+"""origins = [
+    "https://fwd-brick-printable-varies.trycloudflare.com",
+    "http://localhost:3000",
+]"""
 
 app.add_middleware(
     CORSMiddleware,
+    #allow_origins=origins,
     allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
@@ -23,7 +53,9 @@ app.add_middleware(
 )
 
 @app.get("/users", response_model=List[Usuarios])
-async def users(repo: Repository = Depends()) -> List[dict[str, Any]]:
+@limiter.limit("5/minute")  # Limita a 5 peticiones por minuto por IP
+
+async def users(request: Request, repo: Repository = Depends()) -> List[dict[str, Any]]:
     return await repo.get_all()
 
 @app.get('/ingresos', response_model=List[Ingresos])

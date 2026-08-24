@@ -56,7 +56,9 @@ class Ingresos(Base):
     h_salida: Mapped[time | None] = mapped_column(Time, nullable=True)
 
     id_usuario: Mapped[int] = mapped_column(
-        Integer, ForeignKey("Usuarios.id_usuario"), nullable=False
+        Integer, 
+        ForeignKey("Usuarios.id_usuario", ondelete='CASCADE',onupdate='CASCADE'), 
+        nullable=False
     )
 
     # Corregido: El tipo de Python coincide con nullable=True
@@ -65,3 +67,22 @@ class Ingresos(Base):
     )
 
     usuario = relationship("Usuarios", back_populates="ingresos", lazy="selectin")
+
+class Propietarios(Base):
+    __tablename__ = 'propietarios'
+    id_propietario: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_usuario: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("Usuarios.id_usuario", ondelete='CASCADE', onupdate='CASCADE'),
+        nullable=False
+        )
+
+class Apartamentos(Base):
+    __tablename__ = "apartamentos"
+    id_dep: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    numero: Mapped[str] = mapped_column(String(4), nullable=False)
+    id_propietario: Mapped[int] = mapped_column(
+        Integer, 
+        ForeignKey("propietarios.id_propietario", ondelete='CASCADE', onupdate='CASCADE'),
+        nullable=False
+        )

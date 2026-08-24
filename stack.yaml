@@ -86,8 +86,10 @@ services:
     image: api-python:v1
     networks:
       - safe_net
-    ports:
-      - 8000:8000
+    #ports:
+    #  - 8000:8000
+    expose:
+      - 8000
     secrets:
       - db_host
       - db_user

@@ -10,3 +10,5 @@ aiomysql
 alembic
 pwdlib[bcrypt]
 PyJWT
+slowapi
+cryptography

@@ -9,7 +9,11 @@ class Conexion:
         self.password = password
         self.database = database
         self.engine = create_async_engine(
-            f'mysql+aiomysql://{user}:{password}@{host}/{database}'
+            f'mysql+aiomysql://{user}:{password}@{host}/{database}',
+            pool_size=10,        # Conexiones base abiertas por cada réplica de tu Swarm
+            max_overflow=5,      # Conexiones temporales extra para picos de tráfico
+            pool_recycle=1800,   # Recicla conexiones cada 30 min (evita 'MySQL server has gone away')
+            pool_pre_ping=True,
         )
         self.async_session_maker = async_sessionmaker(
             bind=self.engine,

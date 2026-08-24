@@ -5,3 +5,4 @@ mysql-connector
 pymysql
 dotenv
 fastapi
+slowapi
