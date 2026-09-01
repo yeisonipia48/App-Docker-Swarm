@@ -63,7 +63,7 @@ class Ingresos(Base):
 
     # Corregido: El tipo de Python coincide con nullable=True
     observaciones: Mapped[str | None] = mapped_column(
-        Text, nullable=True, server_default=""
+        Text, nullable=True
     )
 
     usuario = relationship("Usuarios", back_populates="ingresos", lazy="selectin")

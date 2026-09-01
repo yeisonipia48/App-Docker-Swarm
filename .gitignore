@@ -1,4 +1,5 @@
 .env
+terraform/vpc_and_ec2/insfrastructure/instances/.env
 .mypy_cache
 .app
 .agents
