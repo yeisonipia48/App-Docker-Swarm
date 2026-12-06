@@ -1,0 +1,10 @@
+key_name = "layer1/infrastructure.tfstate"
+bucket_name = "mi-bucket-unico-de-prueba-987654322"
+region = "us-east-2"
+instance_type = "t3.small"
+min_size = 3
+max_size = 3
+desired_capacity = 3
+key_pair_name = "appsafe"
+aws_region = "us-east-2"
+aws_account_id = "010279011264"

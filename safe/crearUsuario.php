@@ -1,106 +1,90 @@
 <?php
+require_once __DIR__ . '/session.php';
+start_secure_session();
 
-error_reporting(E_ERROR);
+require_once __DIR__ . '/helper.php';
+require_once __DIR__ . '/api_client.php';
 
-session_start();
-
-include("conecta.php");
-
-if (!isset($_SESSION['usuario']) || $_SESSION['id_rol'] != 1) {
+if (!isset($_SESSION['usuario']) || !is_admin()) {
     header('Location: index.php');
     exit();
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    $nombres = filter_input(INPUT_POST, 'nombres', FILTER_SANITIZE_SPECIAL_CHARS);
-    $apellidos = filter_input(INPUT_POST, 'apellidos', FILTER_SANITIZE_SPECIAL_CHARS);
-    $cedula = filter_input(INPUT_POST, 'cedula', FILTER_SANITIZE_NUMBER_INT);
-    $rol = intval($_POST['rol']);
-    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
-    $apartamento = filter_input(INPUT_POST, 'apartamento', FILTER_SANITIZE_NUMBER_INT);
-    $telefono = filter_input(INPUT_POST, 'telefono', FILTER_SANITIZE_NUMBER_INT);
-    $usuario = filter_input(INPUT_POST, 'usuario', FILTER_SANITIZE_SPECIAL_CHARS);
-    $password = $_POST['password'];
-    $c_password = $_POST['c_password'];
-
-    if (!$email) {
-        $_SESSION['email_invalido'] = 1;
-        header('Location: crear_usuario.php');
-        exit();
-    }
-
-    if ($password !== $c_password) {
-        $_SESSION['password_diferente'] = 1;
-        header('Location: crear_usuario.php');
-        exit();
-    }
-
-    $data = json_encode([
-        'nombres'  => $nombres,
-        'apellidos'=> $apellidos,
-        'cedula'   => $cedula,
-        'telefono' => $telefono,
-        'usuario'  => $usuario,
-        'password' => $password,
-        'email'    => $email,
-        'id_rol'   => $rol,
-    ]);
-
-    $ch = curl_init('http://api-python:8000/users');
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $body = json_decode($response, true);
-    curl_close($ch);
-
-    if ($response === false) {
-        $_SESSION['u_error_api'] = 1;
-        header('Location: crear_usuario.php');
-        exit();
-    }
-
-    if ($httpCode === 409 || ($body && isset($body['detail']) && str_contains($body['detail'], 'ya existe'))) {
-        $_SESSION['u_existente'] = 1;
-        header('Location: crear_usuario.php');
-        exit();
-    }
-
-    if ($httpCode < 200 || $httpCode >= 300) {
-        $_SESSION['u_error_api'] = 1;
-        header('Location: crear_usuario.php');
-        exit();
-    }
-
-    if ($rol === 4 && !empty($apartamento) && isset($body['id_usuario'])) {
-        try {
-            $id_usuario = intval($body['id_usuario']);
-
-            $stmt = $conn->prepare('INSERT INTO propietarios(id_usuario) VALUES(:id_usuario)');
-            $stmt->bindParam(':id_usuario', $id_usuario);
-            $stmt->execute();
-
-            $stmt2 = $conn->prepare('SELECT id_propietario FROM propietarios WHERE id_usuario = :id_usuario');
-            $stmt2->bindParam(':id_usuario', $id_usuario);
-            $stmt2->execute();
-            $row = $stmt2->fetch(PDO::FETCH_ASSOC);
-            $id_propietario = intval($row['id_propietario']);
-
-            $stmt3 = $conn->prepare('INSERT INTO apartamentos(numero, id_propietario) VALUES(:numero, :id_propietario)');
-            $stmt3->bindParam(':numero', $apartamento);
-            $stmt3->bindParam(':id_propietario', $id_propietario);
-            $stmt3->execute();
-        } catch (PDOException $e) {
-            error_log("Error creando propietario/apartamento: " . $e->getMessage());
-        }
-    }
-
-    $_SESSION['d_insertados'] = 1;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: crear_usuario.php');
     exit();
 }
+
+verify_csrf('crear_usuario.php');
+
+$nombres = trim((string) ($_POST['nombres'] ?? ''));
+$apellidos = trim((string) ($_POST['apellidos'] ?? ''));
+$cedula = preg_replace('/\D/', '', (string) ($_POST['cedula'] ?? ''));
+$telefono = preg_replace('/\D/', '', (string) ($_POST['telefono'] ?? ''));
+$email = strtolower(trim((string) ($_POST['email'] ?? '')));
+$usuario = trim((string) ($_POST['usuario'] ?? ''));
+$password = (string) ($_POST['password'] ?? '');
+$c_password = (string) ($_POST['c_password'] ?? '');
+$apartamento = trim((string) ($_POST['apartamento'] ?? ''));
+$rol = filter_var($_POST['rol'] ?? null, FILTER_VALIDATE_INT);
+
+$error = null;
+
+if ($nombres === '' || $apellidos === '') {
+    $error = 'Nombres y apellidos son obligatorios.';
+} elseif (!preg_match('/^\d{6,15}$/', $cedula)) {
+    $error = 'La cédula debe tener entre 6 y 15 dígitos.';
+} elseif (!preg_match('/^\d{7,10}$/', $telefono)) {
+    $error = 'El teléfono debe tener entre 7 y 10 dígitos.';
+} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $error = 'El correo electrónico no es válido.';
+} elseif (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $usuario)) {
+    $error = 'El usuario solo admite letras, números, punto, guion y guion bajo (3 a 50 caracteres).';
+} elseif (strlen($password) < 8 || strlen($password) > 72) {
+    $error = 'La contraseña debe tener entre 8 y 72 caracteres.';
+} elseif ($password !== $c_password) {
+    $error = 'Las contraseñas no coinciden.';
+} elseif ($rol === false || $rol <= 0) {
+    $error = 'Selecciona un rol válido.';
+} elseif ($apartamento !== '' && !preg_match('/^\d{1,4}$/', $apartamento)) {
+    $error = 'El apartamento debe tener entre 1 y 4 dígitos.';
+}
+
+if ($error !== null) {
+    $_SESSION['u_error_msg'] = $error;
+    header('Location: crear_usuario.php');
+    exit();
+}
+
+$payload = [
+    'nombres' => $nombres,
+    'apellidos' => $apellidos,
+    'cedula' => $cedula,
+    'telefono' => $telefono,
+    'usuario' => $usuario,
+    'password' => $password,
+    'email' => $email,
+    'id_rol' => (int) $rol,
+];
+
+if ($apartamento !== '') {
+    $payload['apartamento'] = $apartamento;
+}
+
+$result = api_post('/users', $payload);
+
+if (!$result['ok']) {
+    if ($result['status'] === 409) {
+        $_SESSION['u_existente'] = 1;
+    } elseif ($result['status'] === 422) {
+        $_SESSION['u_error_msg'] = 'Revisa los datos: hay campos inválidos o fuera de rango.';
+    } else {
+        $_SESSION['u_error_msg'] = $result['error'] ?: 'No se pudo crear el usuario.';
+    }
+    header('Location: crear_usuario.php');
+    exit();
+}
+
+$_SESSION['d_insertados'] = 1;
+header('Location: crear_usuario.php');
+exit();

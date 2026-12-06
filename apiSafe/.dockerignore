@@ -4,4 +4,6 @@ __pycache__
 .env
 .dockerignore
 .mypy_cache
-
+.pytest_cache
+tests
+requirements-dev.txt

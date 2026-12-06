@@ -325,9 +325,11 @@ input[type="text"],
 input[type="password"],
 input[type="email"],
 input[type="number"],
+input[type="tel"],
 input[type="date"],
 input[type="time"],
-select {
+select,
+textarea {
   width: 100%;
   padding: 12px var(--space-md);
   border: 1px solid var(--color-border);
@@ -352,8 +354,14 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
 }
 
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--color-text-light);
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
 }
 
 select {
@@ -391,6 +399,76 @@ select {
   font-size: 12px;
   color: var(--color-text-light);
   margin-top: var(--space-sm);
+}
+
+.input-readonly {
+  background-color: #f1f5f9 !important;
+  color: var(--color-text-light) !important;
+  cursor: not-allowed;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-light);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  background: var(--color-surface);
+  color: var(--color-secondary);
+  outline: none;
+}
+
+.logout-form {
+  width: 100%;
+  margin: 0;
+}
+
+.sidebar .logout {
+  cursor: pointer;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  background: var(--color-primary);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 0 0 var(--radius-md) 0;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0;
 }
 
 /* ========================================
@@ -881,6 +959,150 @@ td .btn-icon {
 }
 
 /* ========================================
+   Users Module - Toolbar, Cells & States
+   ======================================== */
+
+.alert[hidden] {
+  display: none;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.search-field {
+  position: relative;
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+}
+
+.search-field i {
+  position: absolute;
+  left: var(--space-md);
+  color: var(--color-text-light);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.search-field input {
+  width: 100%;
+  padding: 12px var(--space-md) 12px calc(var(--space-md) + 22px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-alt);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.search-field input:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+.results-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-secondary-dark));
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+.user-cell-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.user-cell-info strong {
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.user-cell-info small {
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+.contact-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.contact-cell i {
+  width: 14px;
+  color: var(--color-secondary);
+  margin-right: 4px;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Loading skeleton */
+.skeleton-row td {
+  padding: var(--space-lg);
+}
+
+.skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-sm);
+  background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-border-light) 37%, var(--color-surface) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.skeleton-line-short {
+  width: 45%;
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .results-count {
+    text-align: right;
+  }
+}
+
+/* ========================================
    Responsive Design
    ======================================== */
 
@@ -951,6 +1173,10 @@ td .btn-icon {
   .login-card {
     margin: var(--space-md);
     padding: var(--space-xl);
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 }
 
