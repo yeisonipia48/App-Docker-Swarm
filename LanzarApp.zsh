@@ -51,11 +51,17 @@ source .env
 set +a
 
 # Inyección de variables de entorno hacia Docker Secrets para persistencia segura
+if [[ -z "${api_key:-}" ]]; then
+  api_key=$(openssl rand -hex 32)
+  echo "api_key=$api_key" >> .env
+fi
+
 docker secret inspect db >/dev/null 2>&1 ||echo $db | docker secret create db -
 docker secret inspect db_user >/dev/null 2>&1 ||echo $db_user | docker secret create db_user -
 docker secret inspect db_password >/dev/null 2>&1 ||echo $db_password | docker secret create db_password -
 docker secret inspect db_password_root >/dev/null 2>&1 ||echo $db_password_root | docker secret create db_password_root -
 docker secret inspect db_host >/dev/null 2>&1 ||echo $db_host | docker secret create db_host -
+docker secret inspect api_key >/dev/null 2>&1 ||echo $api_key | docker secret create api_key -
 
 sleep 2s
 

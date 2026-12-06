@@ -1,68 +1,87 @@
-create database if not exists SafeResidence;
+CREATE DATABASE IF NOT EXISTS SafeResidence
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 
-use SafeResidence;
+USE SafeResidence;
 
-create table if not exists roles(
-	id_rol int not null auto_increment,
-    rol varchar(50) not null,
-    primary key(id_rol)
-);
+CREATE TABLE IF NOT EXISTS roles (
+  id_rol INT NOT NULL AUTO_INCREMENT,
+  rol VARCHAR(50) NOT NULL,
+  PRIMARY KEY (id_rol),
+  UNIQUE KEY uq_roles_rol (rol)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-create table if not exists Usuarios(
-	id_usuario int not null auto_increment,
-    nombres varchar(50) not null,
-    apellidos varchar(50) not null,
-    cedula varchar(15) not null,
-    telefono varchar(10) null,
-    usuario varchar(50) not null,
-    password varchar(255) not null,
-    email varchar(100) not null,
-    id_rol int not null,
-    primary key(id_usuario),
-    unique key(usuario),
-    unique key(cedula),
-    foreign key(id_rol) references roles(id_rol)
-);
+CREATE TABLE IF NOT EXISTS Usuarios (
+  id_usuario INT NOT NULL AUTO_INCREMENT,
+  nombres VARCHAR(50) NOT NULL,
+  apellidos VARCHAR(50) NOT NULL,
+  cedula VARCHAR(15) NOT NULL,
+  telefono VARCHAR(10) NULL,
+  usuario VARCHAR(50) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  email VARCHAR(100) NOT NULL,
+  id_rol INT NOT NULL,
+  PRIMARY KEY (id_usuario),
+  UNIQUE KEY uq_usuarios_usuario (usuario),
+  UNIQUE KEY uq_usuarios_cedula (cedula),
+  UNIQUE KEY uq_usuarios_email (email),
+  KEY idx_usuarios_rol (id_rol),
+  CONSTRAINT fk_usuarios_rol
+    FOREIGN KEY (id_rol) REFERENCES roles (id_rol)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS ingresos (
+  id_ingreso INT NOT NULL AUTO_INCREMENT,
+  fecha DATE NOT NULL,
+  h_ingreso TIME NOT NULL,
+  h_salida TIME NULL,
+  id_usuario INT NOT NULL,
+  observaciones TEXT NULL,
+  PRIMARY KEY (id_ingreso),
+  KEY idx_ingresos_usuario_fecha (id_usuario, fecha),
+  CONSTRAINT fk_ingresos_usuario
+    FOREIGN KEY (id_usuario) REFERENCES Usuarios (id_usuario)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS propietarios (
+  id_propietario INT NOT NULL AUTO_INCREMENT,
+  id_usuario INT NOT NULL,
+  PRIMARY KEY (id_propietario),
+  UNIQUE KEY uq_propietarios_usuario (id_usuario),
+  CONSTRAINT fk_propietarios_usuario
+    FOREIGN KEY (id_usuario) REFERENCES Usuarios (id_usuario)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-create table if not exists ingresos(
-	id_ingreso int not null auto_increment,
-    fecha datetime not null,
-    h_ingreso time not null,
-    h_salida time not null,
-	id_usuario int not null,
-    observaciones text,
-    primary key(id_ingreso),
-    foreign key(id_usuario) references Usuarios(id_usuario)
-);
+CREATE TABLE IF NOT EXISTS apartamentos (
+  id_dep INT NOT NULL AUTO_INCREMENT,
+  numero VARCHAR(4) NOT NULL,
+  id_propietario INT NOT NULL,
+  PRIMARY KEY (id_dep),
+  UNIQUE KEY uq_apartamentos_numero (numero),
+  KEY idx_apartamentos_propietario (id_propietario),
+  CONSTRAINT fk_apartamentos_propietario
+    FOREIGN KEY (id_propietario) REFERENCES propietarios (id_propietario)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-create table if not exists propietarios(
-	id_propietario int not null auto_increment,
-    id_usuario int not null,
-    primary key(id_propietario),
-    foreign key(id_usuario) references Usuarios(id_usuario)
-);
+CREATE TABLE IF NOT EXISTS autorizaciones (
+  id_autorizacion INT NOT NULL AUTO_INCREMENT,
+  f_inicio DATE NOT NULL,
+  f_fin DATE NOT NULL,
+  id_usuario INT NOT NULL,
+  observaciones TEXT NULL,
+  PRIMARY KEY (id_autorizacion),
+  KEY idx_autorizaciones_usuario (id_usuario),
+  CONSTRAINT fk_autorizaciones_usuario
+    FOREIGN KEY (id_usuario) REFERENCES Usuarios (id_usuario)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-create table if not exists apartamentos(
-	id_dep int not null auto_increment,
-    numero char(4) not null,
-    id_propietario int not null,
-    primary key(id_dep),
-    foreign key(id_propietario) references propietarios(id_propietario)
-);
-
-
-create table if not exists autorizaciones(
-	id_autorizacion int not null auto_increment,
-    f_inicio date not null,
-    f_fin date not null,
-    id_usuario int not null,
-    observaciones text,
-    primary key(id_autorizacion),
-    foreign key(id_usuario) references Usuarios(id_usuario)
-);
-
-#insert into roles(rol) values('Administrador'), ('Vigilante'), ('Residente'), ('Propietario');
-
-
+INSERT IGNORE INTO roles (rol) VALUES
+  ('Administrador'),
+  ('Vigilante'),
+  ('Residente'),
+  ('Propietario');

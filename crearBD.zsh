@@ -50,12 +50,19 @@ set -a
 source .env
 set +a
 
+# Genera la API key interna si no existe en .env
+if [[ -z "${api_key:-}" ]]; then
+  api_key=$(openssl rand -hex 32)
+  echo "api_key=$api_key" >> .env
+fi
+
 # Inyección de variables de entorno hacia Docker Secrets para persistencia segura
 echo $db | docker secret create db -
 echo $db_user | docker secret create db_user -
 echo $db_password | docker secret create db_password -
 echo $db_password_root | docker secret create db_password_root -
 echo $db_host | docker secret create db_host -
+echo $api_key | docker secret create api_key -
 
 sleep 2s
 

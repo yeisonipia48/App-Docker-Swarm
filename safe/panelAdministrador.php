@@ -1,32 +1,25 @@
 <?php
-session_start();
+require_once __DIR__ . '/session.php';
+start_secure_session();
+include("helper.php");
 
-if (!isset($_SESSION['usuario']) || $_SESSION['id_rol'] != 1) {
+if (!isset($_SESSION['usuario']) || !is_admin()) {
     header("Location: index.php");
     exit();
 }
 
-include("helper.php");
-
 header("Cache-Control: no-cache, must-revalidate");
 header("Pragma: no-cache");
 header("Expires: 0");
+
+$pageTitle = 'Panel Administrador';
+include __DIR__ . '/partials/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Administrador - Safe Residence</title>
-    <link rel="stylesheet" href="css/estilos.css">
-    <link rel="icon" href="imagenes/logo.ico">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-</head>
 <body>
 
-    <?php renderSidebar($_SESSION['id_rol'], 'dashboard'); ?>
+    <?php renderSidebar('dashboard'); ?>
 
-    <main>
+    <main id="main-content">
         <div class="dashboard-header fade-in">
             <h1>
                 <i class="fa-solid fa-shield-halved"></i>
@@ -34,7 +27,7 @@ header("Expires: 0");
             </h1>
             <div class="user-badge">
                 <div class="user-badge-avatar">
-                    <?= strtoupper(substr($_SESSION['nombres'], 0, 1) . substr($_SESSION['apellidos'], 0, 1)) ?>
+                    <?= e(strtoupper(substr((string) ($_SESSION['nombres'] ?? ''), 0, 1) . substr((string) ($_SESSION['apellidos'] ?? ''), 0, 1))) ?>
                 </div>
                 <div class="user-badge-info">
                     <div class="user-badge-name"><?= htmlspecialchars($_SESSION['nombres'] . ' ' . $_SESSION['apellidos']) ?></div>

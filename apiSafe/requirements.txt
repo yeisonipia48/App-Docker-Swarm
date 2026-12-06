@@ -12,3 +12,4 @@ pwdlib[bcrypt]
 PyJWT
 slowapi
 cryptography
+sqlalchemy[asyncio]

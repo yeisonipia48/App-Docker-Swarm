@@ -27,7 +27,7 @@ class Usuarios(Base):
     nombres: Mapped[str] = mapped_column(String(50), nullable=False)
     apellidos: Mapped[str] = mapped_column(String(50), nullable=False)
     cedula: Mapped[str] = mapped_column(String(15), nullable=False, unique=True)
-    telefono: Mapped[str] = mapped_column(String(10), nullable=False)
+    telefono: Mapped[str | None] = mapped_column(String(10), nullable=True)
     usuario: Mapped[str] = mapped_column(
         String(50), nullable=False, unique=True
     )

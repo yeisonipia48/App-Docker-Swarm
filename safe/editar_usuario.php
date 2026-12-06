@@ -1,70 +1,63 @@
 <?php
-session_start();
+require_once __DIR__ . '/session.php';
+start_secure_session();
 
-if (!isset($_SESSION['usuario']) || $_SESSION['id_rol'] != 1) {
-    header("Location: index.php");
+require_once __DIR__ . '/helper.php';
+require_once __DIR__ . '/api_client.php';
+
+if (!isset($_SESSION['usuario']) || !is_admin()) {
+    header('Location: index.php');
     exit();
 }
 
-include("conecta.php");
-include("helper.php");
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('Pragma: no-cache');
+header('Expires: 0');
 
-header("Cache-Control: no-cache, must-revalidate");
-header("Pragma: no-cache");
-header("Expires: 0");
-
-$id_usuario = isset($_GET['id']) ? intval($_GET['id']) : 0;
+$id_usuario = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 if ($id_usuario <= 0) {
-    header("Location: consulta_usuarios.php");
+    header('Location: consulta_usuarios.php');
     exit();
 }
 
-$usuario = null;
-$url = 'http://api-python:8000/users';
-$json = @file_get_contents($url);
-if ($json !== false) {
-    $usuarios = json_decode($json, true);
-    if (is_array($usuarios)) {
-        foreach ($usuarios as $u) {
-            if (isset($u['id_usuario']) && intval($u['id_usuario']) === $id_usuario) {
-                $usuario = $u;
-                break;
-            }
-        }
-    }
-}
+$userResult = api_get('/users/' . $id_usuario);
+$usuario = $userResult['ok'] ? $userResult['data'] : null;
 
 if (!$usuario) {
-    echo "<script src='https://unpkg.com/sweetalert/dist/sweetalert.min.js'></script>";
-    echo "<script>window.addEventListener('load',function(){swal('Error','Usuario no encontrado','error').then(function(){window.location.href='consulta_usuarios.php';});});</script>";
+    $pageTitle = 'Usuario no encontrado';
+    $withSweetAlert = true;
+    include __DIR__ . '/partials/head.php';
+    echo '<body><script>window.addEventListener("load",function(){swal("Error","Usuario no encontrado","error").then(function(){window.location.href="consulta_usuarios.php";});});</script></body></html>';
     exit();
 }
+
+$rolesResult = api_get('/roles');
+$roles = $rolesResult['ok'] ? ($rolesResult['data'] ?? []) : [];
+
+$pageTitle = 'Editar Usuario';
+$withSweetAlert = true;
+include __DIR__ . '/partials/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar Usuario - Safe Residence</title>
-    <link rel="stylesheet" href="css/estilos.css">
-    <link rel="icon" href="imagenes/logo.ico">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-</head>
 <body>
 
-    <?php renderSidebar($_SESSION['id_rol'], 'usuarios'); ?>
+    <?php renderSidebar('usuarios'); ?>
 
-    <main>
+    <main id="main-content">
         <?php
-        if (isset($_SESSION["u_update_success"]) && $_SESSION["u_update_success"] == 1) {
-            echo "<script>swal('¡Éxito!', 'Usuario actualizado correctamente', 'success');</script>";
-            unset($_SESSION["u_update_success"]);
+        if (isset($_SESSION['csrf_error'])) {
+            echo "<script>swal('Sesión expirada', 'La página expiró por seguridad. Intenta de nuevo.', 'warning');</script>";
+            unset($_SESSION['csrf_error']);
         }
 
-        if (isset($_SESSION["u_update_error"]) && $_SESSION["u_update_error"] == 1) {
-            echo "<script>swal('Error', 'No se pudo actualizar el usuario', 'error');</script>";
-            unset($_SESSION["u_update_error"]);
+        if (isset($_SESSION['u_update_success']) && $_SESSION['u_update_success'] == 1) {
+            echo "<script>swal('¡Éxito!', 'Usuario actualizado correctamente', 'success');</script>";
+            unset($_SESSION['u_update_success']);
+        }
+
+        if (isset($_SESSION['u_update_msg'])) {
+            $message = json_encode((string) $_SESSION['u_update_msg'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            echo "<script>swal('Error', {$message}, 'error');</script>";
+            unset($_SESSION['u_update_msg']);
         }
         ?>
 
@@ -72,69 +65,80 @@ if (!$usuario) {
             <div class="card card-accent">
                 <div class="card-body">
                     <h2>
-                        <i class="fa-solid fa-user-pen"></i>
+                        <i class="fa-solid fa-user-pen" aria-hidden="true"></i>
                         Editar Usuario
                     </h2>
-                    
+
                     <form action="editarUsuario.php" method="POST">
-                        <input type="hidden" id="id_usuario" name="id_usuario" value="<?= $id_usuario ?>">
-                        
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                        <?= csrf_field() ?>
+                        <input type="hidden" id="id_usuario" name="id_usuario" value="<?= e($id_usuario) ?>">
+
+                        <div class="form-grid">
                             <div class="form-group">
                                 <label class="form-label" for="nombres">Nombres</label>
-                                <input type="text" id="nombres" placeholder="Nombres completos" required name="nombres" value="<?= htmlspecialchars($usuario['nombres'] ?? '') ?>">
+                                <input type="text" id="nombres" placeholder="Nombres completos" required
+                                       name="nombres" maxlength="50" autocomplete="given-name"
+                                       value="<?= e($usuario['nombres'] ?? '') ?>">
                             </div>
-                            
+
                             <div class="form-group">
                                 <label class="form-label" for="apellidos">Apellidos</label>
-                                <input type="text" id="apellidos" placeholder="Apellidos completos" required name="apellidos" value="<?= htmlspecialchars($usuario['apellidos'] ?? '') ?>">
+                                <input type="text" id="apellidos" placeholder="Apellidos completos" required
+                                       name="apellidos" maxlength="50" autocomplete="family-name"
+                                       value="<?= e($usuario['apellidos'] ?? '') ?>">
                             </div>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                        <div class="form-grid">
                             <div class="form-group">
                                 <label class="form-label" for="cedula">Cédula</label>
-                                <input type="number" id="cedula" placeholder="Número de documento" required name="cedula" value="<?= htmlspecialchars($usuario['cedula'] ?? '') ?>">
+                                <input type="text" id="cedula" placeholder="Número de documento" required
+                                       name="cedula" inputmode="numeric" pattern="\d{6,15}" maxlength="15"
+                                       autocomplete="off" value="<?= e($usuario['cedula'] ?? '') ?>">
                             </div>
-                            
+
                             <div class="form-group">
                                 <label class="form-label" for="telefono">Teléfono</label>
-                                <input type="number" id="telefono" placeholder="Número de contacto" required name="telefono" value="<?= htmlspecialchars($usuario['telefono'] ?? '') ?>">
+                                <input type="tel" id="telefono" placeholder="Número de contacto" required
+                                       name="telefono" inputmode="numeric" pattern="\d{7,10}" maxlength="10"
+                                       autocomplete="tel" value="<?= e($usuario['telefono'] ?? '') ?>">
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="email">Correo Electrónico</label>
-                            <input type="email" id="email" placeholder="correo@ejemplo.com" required name="email" value="<?= htmlspecialchars($usuario['email'] ?? '') ?>">
+                            <input type="email" id="email" placeholder="correo@ejemplo.com" required
+                                   name="email" maxlength="100" autocomplete="email"
+                                   value="<?= e($usuario['email'] ?? '') ?>">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="perfil">Rol / Perfil</label>
                             <select id="perfil" name="id_rol" required>
-                                <?php
-                                $stmt = $conn->prepare("select id_rol, rol from roles");
-                                $stmt->execute();
-                                while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                                    $selected = (isset($usuario['rol']) && $row["rol"] === $usuario['rol']) ? "selected" : "";
-                                    echo "<option value='" . htmlspecialchars($row["id_rol"]) . "' " . $selected . ">" . htmlspecialchars($row["rol"]) . "</option>";
-                                }
-                                ?>
+                                <?php if (empty($roles)): ?>
+                                <option value="">No se pudieron cargar los roles</option>
+                                <?php else: ?>
+                                <?php foreach ($roles as $row): ?>
+                                <option value="<?= e($row['id_rol']) ?>" <?= (isset($usuario['rol']) && $row['rol'] === $usuario['rol']) ? 'selected' : '' ?>><?= e($row['rol']) ?></option>
+                                <?php endforeach; ?>
+                                <?php endif; ?>
                             </select>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="usuario">Nombre de Usuario</label>
-                            <input type="text" id="usuario" placeholder="Nombre de usuario" readonly style="background: var(--color-surface); cursor: not-allowed;" value="<?= htmlspecialchars($usuario['usuario'] ?? '') ?>">
-                            <p class="form-hint">El nombre de usuario no se puede modificar</p>
+                            <input type="text" id="usuario" class="input-readonly"
+                                   value="<?= e($usuario['usuario'] ?? '') ?>" readonly>
+                            <p class="form-hint">El nombre de usuario no se puede modificar.</p>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-top: var(--space-xl);">
+                        <div class="form-grid" style="margin-top: var(--space-xl);">
                             <a href="consulta_usuarios.php" class="btn btn-outline" style="text-decoration: none;">
-                                <i class="fa-solid fa-arrow-left"></i>
+                                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                                 Cancelar
                             </a>
                             <button type="submit" class="btn btn-primary">
-                                <i class="fa-solid fa-check"></i>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
                                 Guardar Cambios
                             </button>
                         </div>
